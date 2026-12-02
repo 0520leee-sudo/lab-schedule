@@ -587,21 +587,21 @@ function renderFilters(){
     '<span class="fsp"></span><span class="flab">색 기준</span><div class="seg small" role="group" aria-label="색 기준">'+
     '<button data-cb="person" aria-pressed="'+(S.colorBy!=='cat')+'">사람</button><button data-cb="cat" aria-pressed="'+(S.colorBy==='cat')+'">종류</button></div>';
 }
-function calcSlot(){
-  // 10:00~18:00(16칸)이 화면 높이에 맞게 들어오도록 칸 높이 계산
-  var top=$('cal').getBoundingClientRect().top+window.scrollY, head=110, foot=40;
+function calcSlot(slots){
+  // 표시 시간대 전체가 화면(노션 임베드) 높이에 꽉 차게 칸 높이 계산. 너무 좁아지면 스크롤
+  var top=$('cal').getBoundingClientRect().top+window.scrollY, head=110, foot=56;
   var avail=window.innerHeight-top-head-foot;
-  SLOT=Math.max(34,Math.min(72,Math.floor(avail/17)));
+  SLOT=Math.max(30,Math.min(72,Math.floor(avail/slots)));
   document.documentElement.style.setProperty('--slot',SLOT+'px');
   return avail;
 }
 function renderCal(){
   var days=range(), n=days.length, today=key(new Date());
   var items=linkExams(S.events).filter(function(e){return visible(e)&&!e.linked}).map(norm);
-  calcSlot();
-  var lo=7*60, hi=23*60;
+  var lo=9*60, hi=18*60;
   items.forEach(function(o){if(!o.allDay){lo=Math.min(lo,Math.floor(o.sMin/60)*60);hi=Math.max(hi,Math.ceil(o.eMin/60)*60)}});
   hi=Math.min(hi,24*60);
+  var avail=calcSlot((hi-lo)/30);
   var H=(hi-lo)/30*SLOT;
 
   var h='<div class="scrollx'+(n>1?' week':'')+'"><div class="grid" style="--n:'+n+'"><div class="corner"></div>';
@@ -641,7 +641,9 @@ function renderCal(){
   if(!items.length)h+='<div class="state" style="padding:14px">이 기간에 일정이 없습니다. 빈 칸을 누르거나 위의 <b>+ 일정 추가</b>로 넣어 보세요.</div>';
   var cal=$('cal');cal.innerHTML=h;cal.dataset.lo=lo;
   var b=$('body');
-  if(b){b.style.maxHeight=(17*SLOT)+'px';b.scrollTop=Math.max(0,(10*60-lo)/30*SLOT-SLOT*0.5)}
+  if(b){var full=(hi-lo)/30*SLOT;
+    if(full<=avail+4){b.style.maxHeight='none';b.style.overflowY='visible'}
+    else{b.style.maxHeight=Math.max(avail,10*SLOT)+'px';b.scrollTop=Math.max(0,(9*60-lo)/30*SLOT-SLOT*0.5)}}
 }
 function render(){renderTop();renderFilters();renderCal()}
 
