@@ -70,6 +70,9 @@ button{cursor:pointer}
   border:1px solid color-mix(in srgb,var(--c) 28%,transparent);
   box-shadow:inset 4px 0 0 var(--c),0 1px 2px rgba(0,0,0,.06);
   display:flex;flex-direction:column;gap:4px}
+.xb{display:inline-flex;align-items:center;background:#dc2626;color:#fff;font-weight:900;font-size:12.5px;line-height:1;border-radius:6px;padding:4px 7px;white-space:nowrap;flex:none}
+.ev.exam{border:2px solid #dc2626}
+.ev.exam .t{color:#b91c1c}
 .ev:hover{box-shadow:inset 4px 0 0 var(--c),0 6px 16px rgba(0,0,0,.14);z-index:2}
 .ev .who{display:flex;flex-wrap:nowrap;gap:4px;overflow:hidden}
 .pill.more{background:color-mix(in srgb,var(--c) 70%,#555)}
@@ -466,6 +469,7 @@ var MOCK=(function(){
   at(1,13,0,14,30,'주간 미팅','미팅',['권도형','하정현','이현준']);
   at(1,13,30,15,0,'XRD 측정','연구·실험',['하정현']);
   at(2,null,0,null,0,'양자소자','시험',['권도형']);
+  at(2,13,30,15,0,'양자소자','강의',['권도형']);
   at(3,15,0,16,0,'○○업체 방문','업체 방문',['이현준']);
   at(4,9,0,11,0,'스퍼터 예약','장비 예약',['권도형']);
   return {
@@ -476,7 +480,7 @@ var MOCK=(function(){
       var ev=store.filter(function(e){return e.start.slice(0,10)===k});
       function t(hh,mm){return k+'T'+pad(hh)+':'+pad(mm)+':00.000+09:00'}
       ev=ev.concat([{id:'n1',title:'기초전자기학',cat:'강의',members:['권도형'],start:t(Math.max(h-1,0),0),end:t(Math.min(h+1,23),30)},
-                    {id:'n2',title:'XRD 측정',cat:'연구·실험',members:['하정현','이현준'],start:t(h,0),end:t(Math.min(h+2,23),0)}]);
+                    {id:'x1',title:'기초전자기학',cat:'시험',members:['권도형'],start:k,end:null},{id:'n2',title:'XRD 측정',cat:'연구·실험',members:['하정현','이현준'],start:t(h,0),end:t(Math.min(h+2,23),0)}]);
       return {members:MOCK.getMeta().members,events:ev,missions:MS.filter(function(m){return m.status!=='완료'})}},
     getPurchases:function(){return{items:PS,meta:PMETA}},
     getPurchaseMeta:function(){return PMETA},
@@ -528,6 +532,25 @@ function norm(e){
     o.eMin=key(en)===o.sKey?en.getHours()*60+en.getMinutes():24*60}
   return o;
 }
+/* 시험 ↔ 강의 연결: 같은 날, 같은 사람, 이름이 겹치면 강의에 '시험' 표시 */
+function xNorm(t){return String(t||'').replace(/[\s()\[\]·,._\-]/g,'').replace(/(중간고사|기말고사|중간|기말|시험|고사|퀴즈)/g,'').toLowerCase()}
+function linkExams(evs){
+  evs.forEach(function(e){delete e.exam;delete e.linked});
+  var ex=evs.filter(function(e){return e.cat==='시험'}), lec=evs.filter(function(e){return e.cat==='강의'&&e.start.length>10});
+  ex.forEach(function(x){
+    var nx=xNorm(x.title);if(nx.length<2)return;var day=x.start.slice(0,10);
+    var cand=lec.filter(function(l){
+      if(l.start.slice(0,10)!==day)return false;
+      if(x.members.length&&l.members.length&&!x.members.some(function(m){return l.members.indexOf(m)>=0}))return false;
+      var nl=xNorm(l.title);return nl.indexOf(nx)>=0||nx.indexOf(nl)>=0;
+    });
+    if(x.start.length>10){var xs=new Date(x.start),xe=x.end?new Date(x.end):new Date(xs.getTime()+36e5);
+      cand=cand.filter(function(l){var ls=new Date(l.start),le=l.end?new Date(l.end):new Date(ls.getTime()+36e5);return ls<xe&&xs<le})}
+    if(!cand.length)return;
+    cand.forEach(function(l){l.exam=x});x.linked=true;
+  });
+  return evs;
+}
 function visible(e){
   if(!e.members||!e.members.length)return true;
   return e.members.some(function(m){return !S.hidden[m]});
@@ -574,7 +597,7 @@ function calcSlot(){
 }
 function renderCal(){
   var days=range(), n=days.length, today=key(new Date());
-  var items=S.events.filter(visible).map(norm);
+  var items=linkExams(S.events).filter(function(e){return visible(e)&&!e.linked}).map(norm);
   calcSlot();
   var lo=7*60, hi=23*60;
   items.forEach(function(o){if(!o.allDay){lo=Math.min(lo,Math.floor(o.sMin/60)*60);hi=Math.max(hi,Math.ceil(o.eMin/60)*60)}});
@@ -602,12 +625,13 @@ function renderCal(){
       var top=(Math.max(o.sMin,lo)-lo)/30*SLOT, ht=Math.max(SLOT-3,(o.eMin-Math.max(o.sMin,lo))/30*SLOT-3);
       var w=100/o.lanes, l=w*o.lane, tm=hm(o.sMin)+'–'+hm(o.eMin);
       var size=ht>=88?'full':ht>=50?'mid':'compact';
+      var xb=o.e.exam?'<span class="xb">시험</span>':'';
       var inner=size==='full'
-          ? '<div class="who">'+pills(o.e)+'</div><span class="t">'+esc(o.e.title)+'</span><span class="s">'+tm+(o.e.cat?' · '+esc(o.e.cat):'')+'</span>'
+          ? '<div class="who">'+xb+pills(o.e)+'</div><span class="t">'+esc(o.e.title)+'</span><span class="s">'+tm+(o.e.cat?' · '+esc(o.e.cat):'')+'</span>'
           : size==='mid'
-          ? '<div class="line">'+pills(o.e)+'<span class="t">'+esc(o.e.title)+'</span></div><span class="s">'+tm+(o.e.cat?' · '+esc(o.e.cat):'')+'</span>'
-          : '<div class="line">'+pills(o.e)+'<span class="t">'+esc(o.e.title)+'</span><span class="s">'+tm+'</span></div>';
-      h+='<div class="ev '+size+'" data-id="'+esc(o.e.id)+'" title="'+esc(o.e.title+' · '+tm+' · '+o.e.members.join(', '))+'" style="top:'+(top+1)+'px;height:'+ht+'px;left:calc('+l+'% + 3px);width:calc('+w+'% - 6px);--c:'+evColor(o.e)+'">'+inner+
+          ? '<div class="line">'+xb+pills(o.e)+'<span class="t">'+esc(o.e.title)+'</span></div><span class="s">'+tm+(o.e.cat?' · '+esc(o.e.cat):'')+'</span>'
+          : '<div class="line">'+xb+pills(o.e)+'<span class="t">'+esc(o.e.title)+'</span><span class="s">'+tm+'</span></div>';
+      h+='<div class="ev '+size+(o.e.exam?' exam':'')+'" data-id="'+esc(o.e.id)+'" title="'+esc((o.e.exam?'[시험] ':'')+o.e.title+' · '+tm+' · '+o.e.members.join(', '))+'" style="top:'+(top+1)+'px;height:'+ht+'px;left:calc('+l+'% + 3px);width:calc('+w+'% - 6px);--c:'+evColor(o.e)+'">'+inner+
         '</div>';
     });
     if(k===today){var nw=new Date(),nm=nw.getHours()*60+nw.getMinutes();if(nm>=lo&&nm<=hi)h+='<div class="nowline" style="top:'+((nm-lo)/30*SLOT)+'px"></div>'}
@@ -660,6 +684,7 @@ function showDetail(id){
     '<span>시간</span><span>'+esc(when)+'</span>'+
     '<span>카테고리</span><span>'+(e.cat?'<span class="badge" style="--bgc:'+c[0]+';--fg:'+c[1]+'">'+esc(e.cat)+'</span>':'–')+'</span>'+
     '<span>구성원</span><span>'+(esc(e.members.join(', '))||'–')+'</span>'+
+    (e.exam?'<span>시험</span><span><span class="xb">시험</span> '+esc(e.exam.title)+(e.exam.members.length?' · '+esc(e.exam.members.join(', ')):'')+'</span>':'')+
     (e.memo?'<span>메모</span><span>'+esc(e.memo)+'</span>':'')+
     (e.series?'<span>반복</span><span>반복 묶음 일정</span>':'')+
     '</div><div class="actions" style="flex-wrap:wrap">'+
@@ -954,7 +979,8 @@ function hRender(){
   var now=new Date();
   $('hDay').textContent=(now.getMonth()+1)+'월 '+now.getDate()+'일 ('+DOW[now.getDay()]+')';
   $('hClock').textContent=hhmm(now);
-  var cur=H.events.filter(function(e){if(!e.end||e.start.length<=10)return false;var a=new Date(e.start),b=new Date(e.end);return a<=now&&now<b})
+  linkExams(H.events);
+  var cur=H.events.filter(function(e){if(e.linked)return false;if(!e.end||e.start.length<=10)return false;var a=new Date(e.start),b=new Date(e.end);return a<=now&&now<b})
     .sort(function(a,b){return a.end.localeCompare(b.end)});
   $('hNowWrap').hidden=!cur.length;
   $('hNow').innerHTML=cur.map(function(e){
@@ -963,7 +989,7 @@ function hRender(){
     var leftTxt=left>=60?Math.floor(left/60)+'시간 '+(left%60?left%60+'분 ':'')+'남음':left+'분 남음';
     var names=who.map(function(n){return n+(n==='연구실'?'':'님')}).join(', ');
     return '<div class="nowcard" style="--c:'+c+'"><div class="avs">'+who.slice(0,3).map(function(n){return '<span class="av" style="background:'+hColor(n)+'">'+esc(n.slice(-2))+'</span>'}).join('')+'</div>'+
-      '<div><div class="nowtxt"><b>'+esc(names)+'</b>은 지금 <span class="what">'+esc(e.title)+'</span> 중이에요</div>'+
+      '<div><div class="nowtxt"><b>'+esc(names)+'</b>은 지금 <span class="what">'+esc(e.title)+(e.exam?' 시험':'')+'</span> 중이에요'+(e.exam?' <span class="xb">시험 Exam</span>':'')+'</div>'+
       '<div class="nowsub"><span>'+hhmm(a)+' – '+hhmm(b)+'</span>'+(e.cat?'<span>· '+esc(e.cat)+'</span>':'')+'<span>· '+leftTxt+' ('+(left>=60?Math.floor(left/60)+'h '+left%60+'m':left+'m')+' left)</span>'+
       '<span class="bar"><i style="width:'+pct+'%"></i></span></div></div></div>';
   }).join('');
