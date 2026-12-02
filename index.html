@@ -144,6 +144,20 @@ body.addonly .addhead{display:flex!important}
 .addhead h2{margin:0}
 .addhead a{font-size:13.5px;color:var(--accent);text-decoration:none;font-weight:600}
 
+
+/* 구매 */
+.lab{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:7px}
+.row div>.inp{width:100%}
+body.purchase .wrap,body.purchase #addBk{display:none!important}
+#bFilter .chip[aria-pressed=false]{opacity:1;filter:none;background:var(--card);border-color:var(--hour);color:var(--mute)}
+#bFilter .chip[aria-pressed=true]{background:color-mix(in srgb,var(--pc) 16%,var(--card));border-color:var(--pc)}
+.bsum{font-size:13.5px;color:var(--mute);font-weight:600;margin:-4px 0 10px}
+.bsum b{color:var(--ink)}
+.money{font-size:13.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vendor{font-size:13px;color:var(--mute);font-weight:600}
+.stsel{border:1.5px solid color-mix(in srgb,var(--sc) 55%,transparent);background:color-mix(in srgb,var(--sc) 12%,var(--card));color:var(--ink);border-radius:8px;min-height:34px;padding:0 8px;font-size:13px;font-weight:800}
+.blink{font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;white-space:nowrap}
+
 /* 미션·업무 */
 body.mission .wrap,body.mission #addBk{display:none!important}
 .mpanel{padding:12px 14px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -284,6 +298,31 @@ body.mission .wrap,body.mission #addBk{display:none!important}
   </div>
 </section>
 
+<!-- 구매 요청 (?mode=purchase) -->
+<section id="bPanel" class="mpanel" hidden>
+  <form class="mcard" id="bForm" autocomplete="off">
+    <div class="mhead"><h2 id="bFormTitle">구매 요청</h2><button type="button" class="linkbtn" id="bCancelEdit" hidden>수정 취소</button></div>
+    <div class="f"><label for="bTitle">품목</label><input class="inp" id="bTitle" maxlength="200" placeholder="예: PbI2 99.99% 5g, 스퍼터 타겟 ITO"></div>
+    <div class="f"><span class="lab">요청자</span><div class="opts" id="bReqs"></div></div>
+    <div class="f"><label for="bVendor">업체 (선택)</label><input class="inp" id="bVendor" maxlength="300" placeholder="예: Sigma-Aldrich, 대정화금"></div>
+    <div class="f"><div class="row" style="align-items:flex-end">
+      <div style="flex:1;min-width:110px"><label class="lab" for="bQty">수량</label><input class="inp" id="bQty" inputmode="numeric" placeholder="1"></div>
+      <div style="flex:2;min-width:160px"><label class="lab" for="bPrice">금액 (원, 합계)</label><input class="inp" id="bPrice" inputmode="numeric" placeholder="예: 125,000"></div>
+    </div></div>
+    <div class="f"><label for="bNeed">필요일 (선택)</label>
+      <div class="row"><input type="date" class="inp" id="bNeed" style="max-width:200px"><div class="opts" id="bNeedQuick"></div></div></div>
+    <div class="f"><label for="bLink">링크 (선택)</label><input class="inp" id="bLink" maxlength="1000" placeholder="https:// 제품 페이지·견적서 링크"></div>
+    <div class="f"><label for="bMemo">메모 (선택)</label><textarea class="inp" id="bMemo" maxlength="1900" placeholder="규격, 카탈로그 번호, 용도 등"></textarea></div>
+    <div class="err" id="bErr"></div>
+    <div class="actions"><button type="button" class="btn" id="bReset">초기화</button><button type="submit" class="btn primary" id="bSave">구매 요청</button></div>
+  </form>
+  <div class="mcard mlistcard">
+    <div class="mhead"><h2>구매 진행 현황 <span class="cnt" id="bCount"></span></h2><button type="button" class="linkbtn" id="bReload">새로고침</button></div>
+    <div class="filters" id="bFilter"></div>
+    <div id="bList" class="mlist"><div class="state">불러오는 중…</div></div>
+  </div>
+</section>
+
 <!-- 암호 -->
 <div class="backdrop" id="keyBk" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
   <div class="modal" style="width:min(380px,100%);margin-top:10vh">
@@ -331,13 +370,19 @@ var api=(function(){
     update:function(id,p,s){return call('updateEvent',[id,p,s])},del:function(id,s){return call('deleteEvents',[id,s])}};
 })();
 var MS=[];
+var PMETA={requesters:[{name:'권도형',color:'blue'},{name:'하정현',color:'purple'},{name:'이현준',color:'green'}],statuses:[{name:'요청',color:'gray',done:false},{name:'교수님 승인',color:'yellow',done:false},{name:'발주',color:'blue',done:false},{name:'입고',color:'purple',done:false},{name:'검수·서류 완료',color:'green',done:true},{name:'반려',color:'red',done:true}]};
+var PS=[];
 var MOCK=(function(){
   var store=[];
   (function(){var t=new Date();function d(n){var x=new Date(t);x.setDate(t.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}
     MS=[{id:'m1',url:'#',title:'XRD 데이터 정리',owners:['하정현'],status:'진행 중',due:d(0),kind:'미팅 미션',memo:''},
         {id:'m2',url:'#',title:'시약 재고 확인 및 구매 요청',owners:['이현준'],status:'할 일',due:d(2),kind:'연구실 공통',memo:''},
         {id:'m3',url:'#',title:'KCS 포스터 초안',owners:['이현준','권도형'],status:'할 일',due:d(9),kind:'개인 업무',memo:''},
-        {id:'m4',url:'#',title:'실험실 대청소',owners:['전체'],status:'할 일',due:d(-1),kind:'연구실 공통',memo:''}]})();
+        {id:'m4',url:'#',title:'실험실 대청소',owners:['전체'],status:'할 일',due:d(-1),kind:'연구실 공통',memo:''}];
+    PS=[{id:'b1',url:'#',title:'PbI2 99.99% 5g',requester:'하정현',status:'요청',vendor:'Sigma-Aldrich',qty:1,price:186000,reqDate:d(-1),need:d(5),link:'https://example.com',memo:''},
+        {id:'b2',url:'#',title:'ITO 스퍼터 타겟 2인치',requester:'이현준',status:'발주',vendor:'대정화금',qty:1,price:540000,reqDate:d(-6),need:d(2),link:'',memo:''},
+        {id:'b3',url:'#',title:'니트릴 장갑 M',requester:'권도형',status:'입고',vendor:'',qty:5,price:42500,reqDate:d(-9),need:'',link:'',memo:''},
+        {id:'b4',url:'#',title:'DMF 1L',requester:'하정현',status:'검수·서류 완료',vendor:'',qty:2,price:58000,reqDate:d(-12),need:'',link:'',memo:''}]})();
   function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
   var t=new Date(), m=new Date(t); m.setDate(t.getDate()-((t.getDay()+6)%7));
   function at(off,h,mi,h2,mi2,title,cat,mem){var d=new Date(m);d.setDate(m.getDate()+off);var s=iso(d);
@@ -352,6 +397,11 @@ var MOCK=(function(){
     checkKey:function(){return true},
     getMissionMeta:function(){return{owners:[{name:'전체',color:'gray'},{name:'권도형',color:'blue'},{name:'하정현',color:'purple'},{name:'이현준',color:'green'}],kinds:[{name:'미팅 미션',color:'blue'},{name:'개인 업무',color:'gray'},{name:'연구실 공통',color:'orange'}],statuses:['할 일','진행 중','완료']}},
     getMissions:function(){return MS},
+    getPurchases:function(){return{items:PS,meta:PMETA}},
+    getPurchaseMeta:function(){return PMETA},
+    addPurchase:function(p){var t=new Date();PS.push({id:String(Math.random()),url:'#',title:p.title,requester:p.requester||'',status:'요청',vendor:p.vendor||'',qty:p.qty===''?null:Number(p.qty),price:p.price===''?null:Number(p.price),reqDate:key(t),need:p.need||'',link:p.link||'',memo:p.memo||''});return 1},
+    updatePurchase:function(id,p){var m=PS.filter(function(x){return x.id===id})[0];if(m){for(var k in p)m[k]=(k==='qty'||k==='price')?(p[k]===''?null:Number(p[k])):p[k]}return true},
+    deletePurchase:function(id){PS=PS.filter(function(x){return x.id!==id});return true},
     addMission:function(p){MS.push({id:String(Math.random()),url:'#',title:p.title,owners:p.owners||[],status:'할 일',due:p.due||'',kind:p.kind||'',memo:p.memo||''});return 1},
     updateMission:function(id,p){var m=MS.filter(function(x){return x.id===id})[0];if(m){for(var k in p)m[k]=p[k]}return true},
     deleteMission:function(id){MS=MS.filter(function(x){return x.id!==id});return true},
@@ -700,7 +750,7 @@ function saveEdit(){
     .then(function(){btn.disabled=false;setEditUI()});
 }
 
-window.addEventListener('resize',function(){clearTimeout(window._rz);window._rz=setTimeout(function(){if(!ADDONLY&&!MISSION&&S.meta.cats.length)renderCal()},150)});
+window.addEventListener('resize',function(){clearTimeout(window._rz);window._rz=setTimeout(function(){if(!ADDONLY&&!MISSION&&!PURCHASE&&S.meta.cats.length)renderCal()},150)});
 /* ── 미션·업무 패널 ── */
 var MISSION=/[?&]mode=mission/.test(location.search);
 var M={meta:{owners:[],kinds:[]},items:[],sel:{},kind:'',edit:null,filter:'',delArm:null};
@@ -812,9 +862,118 @@ $('mList').addEventListener('click',function(ev){
     mRenderOwners();mRenderKinds();$('mTitle').focus();if(window.innerWidth<900)$('mForm').scrollIntoView({behavior:'smooth'})}
 });
 
+/* ── 구매 요청 패널 ── */
+var PURCHASE=/[?&]mode=purchase/.test(location.search);
+var B={meta:{requesters:[],statuses:[]},items:[],req:'',edit:null,filter:'open',delArm:null};
+if(PURCHASE){document.body.classList.add('purchase');$('bPanel').hidden=false}
+function won(n){return n==null||n===''?'':Number(n).toLocaleString('ko-KR')}
+function digits(v){return String(v||'').replace(/[^0-9]/g,'')}
+function bReqColor(n){var o=B.meta.requesters.filter(function(x){return x.name===n})[0];return VIVID[(o&&o.color)||'default']||VIVID['default']}
+function bStColor(n){var o=B.meta.statuses.filter(function(x){return x.name===n})[0];return VIVID[(o&&o.color)||'default']||VIVID['default']}
+function bIsDone(n){var o=B.meta.statuses.filter(function(x){return x.name===n})[0];return !!(o&&o.done)}
+function bRenderReqs(){
+  var names=B.meta.requesters.map(function(o){return o.name});
+  if(B.req&&names.indexOf(B.req)<0)names.push(B.req);
+  $('bReqs').innerHTML=names.map(function(n){var c=bReqColor(n);
+    return '<button type="button" class="opt" data-req="'+esc(n)+'" aria-pressed="'+(B.req===n)+'" style="--bgc:color-mix(in srgb,'+c+' 14%,#fff);--fg:'+c+'">'+esc(n)+'</button>'}).join('')+
+    '<span class="newname"><input id="bNewName" placeholder="+ 이름 추가" maxlength="20" aria-label="새 요청자 이름"></span>';
+}
+function bRenderQuick(){
+  var q=[['내일',addDaysKey(1)],['3일 뒤',addDaysKey(3)],['1주 뒤',addDaysKey(7)],['2주 뒤',addDaysKey(14)],['없음','']];
+  $('bNeedQuick').innerHTML=q.map(function(x){return '<button type="button" class="qbtn" data-need="'+x[1]+'">'+x[0]+'</button>'}).join('');
+}
+function bRenderFilter(){
+  var opts=[['open','진행 중','#4b5563']].concat(B.meta.statuses.map(function(st){return [st.name,st.name,VIVID[st.color]||VIVID['default']]})).concat([['all','전체','#4b5563']]);
+  $('bFilter').innerHTML=opts.map(function(o){return '<button type="button" class="chip" data-bf="'+esc(o[0])+'" aria-pressed="'+(B.filter===o[0])+'" style="--pc:'+o[2]+'"><i class="dot"></i>'+esc(o[1])+'</button>'}).join('');
+}
+function needBadge(need){
+  if(!need)return '';
+  var t=new Date(),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate()),d=fromKey(need),diff=Math.round((d-t0)/864e5);
+  var cls=diff<0?'over':diff===0?'today':diff<=3?'soon':'', txt=diff<0?(-diff)+'일 지남':diff===0?'오늘 필요':'D-'+diff;
+  return '<span class="due '+cls+'">'+txt+' · '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')</span>';
+}
+function bRenderList(){
+  var list=B.items.filter(function(b){
+    if(B.filter==='all')return true;
+    if(B.filter==='open')return !bIsDone(b.status);
+    return b.status===B.filter;
+  });
+  var order=B.meta.statuses.map(function(s){return s.name});
+  list.sort(function(a,b){var ad=bIsDone(a.status),bd=bIsDone(b.status);if(ad!==bd)return ad?1:-1;
+    var x=(a.need||'9999').localeCompare(b.need||'9999');return x||order.indexOf(a.status)-order.indexOf(b.status)});
+  var openItems=B.items.filter(function(b){return !bIsDone(b.status)});
+  var sum=openItems.reduce(function(s,b){return s+(Number(b.price)||0)},0);
+  $('bCount').textContent=openItems.length+'건';
+  var head='<div class="bsum">진행 중 합계 <b>₩'+won(sum)+'</b></div>';
+  if(!list.length){$('bList').innerHTML=head+'<div class="state">해당하는 구매 요청이 없습니다.</div>';return}
+  $('bList').innerHTML=head+list.map(function(b){
+    var done=bIsDone(b.status), c=b.requester?bReqColor(b.requester):'#9ca3af';
+    var sel='<select class="stsel" data-bst="'+esc(b.id)+'" aria-label="진행 상태" style="--sc:'+bStColor(b.status)+'">'+
+      B.meta.statuses.map(function(st){return '<option'+(st.name===b.status?' selected':'')+'>'+esc(st.name)+'</option>'}).join('')+'</select>';
+    var money=(b.qty!=null?b.qty+'개':'')+(b.qty!=null&&b.price!=null?' · ':'')+(b.price!=null?'₩'+won(b.price):'');
+    return '<div class="mitem'+(done?' done':'')+'" style="--c:'+c+';grid-template-columns:minmax(0,1fr) auto">'+
+      '<div class="mbody"><div class="mt" data-bedit="'+esc(b.id)+'" title="눌러서 수정">'+esc(b.title)+'</div>'+
+      '<div class="mmeta">'+(b.requester?'<span class="pill" style="--pc:'+c+'">'+esc(b.requester)+'</span>':'<span class="pill none">요청자 없음</span>')+
+        (money?'<span class="money">'+esc(money)+'</span>':'')+(b.vendor?'<span class="vendor">'+esc(b.vendor)+'</span>':'')+needBadge(b.need)+
+        (/^https?:\/\//.test(b.link)?'<a class="blink" href="'+esc(b.link)+'" target="_blank" rel="noopener">링크 ↗</a>':'')+'</div></div>'+
+      '<div class="mact">'+sel+'<button class="delbtn'+(B.delArm===b.id?' confirm':'')+'" data-bdel="'+esc(b.id)+'" aria-label="삭제">'+(B.delArm===b.id?'삭제 확인':'🗑')+'</button></div></div>';
+  }).join('');
+}
+function bResetForm(){
+  B.edit=null;B.req='';['bTitle','bVendor','bQty','bPrice','bNeed','bLink','bMemo'].forEach(function(id){$(id).value=''});$('bErr').textContent='';
+  $('bFormTitle').textContent='구매 요청';$('bSave').textContent='구매 요청';$('bCancelEdit').hidden=true;bRenderReqs();
+}
+function bLoad(){
+  return api.call('getPurchases',[]).then(function(r){B.items=r.items||[];if(r.meta)B.meta=r.meta;bRenderFilter();bRenderList()})
+    .catch(function(e){if(String(e&&e.message).indexOf('암호')>=0)return;$('bList').innerHTML='<div class="state">불러오지 못했습니다.<br>'+esc(e&&e.message||e)+'</div>'});
+}
+function bStart(){bRenderQuick();bResetForm();bLoad().then(function(){bRenderReqs()})}
+$('bReqs').addEventListener('click',function(ev){var b=ev.target.closest('[data-req]');if(!b)return;B.req=B.req===b.dataset.req?'':b.dataset.req;bRenderReqs()});
+$('bReqs').addEventListener('keydown',function(ev){if(ev.target.id!=='bNewName'||ev.key!=='Enter')return;ev.preventDefault();
+  var n=ev.target.value.trim();if(!n)return;B.req=n;bRenderReqs()});
+$('bNeedQuick').addEventListener('click',function(ev){var b=ev.target.closest('[data-need]');if(!b)return;$('bNeed').value=b.dataset.need});
+$('bPrice').addEventListener('input',function(){var d=digits(this.value);this.value=d?Number(d).toLocaleString('ko-KR'):''});
+$('bQty').addEventListener('input',function(){this.value=digits(this.value)});
+$('bReset').addEventListener('click',bResetForm);
+$('bCancelEdit').addEventListener('click',bResetForm);
+$('bReload').addEventListener('click',function(){bLoad()});
+$('bFilter').addEventListener('click',function(ev){var b=ev.target.closest('[data-bf]');if(!b)return;B.filter=b.dataset.bf;bRenderFilter();bRenderList()});
+$('bForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var title=$('bTitle').value.trim(), link=$('bLink').value.trim();
+  if(!title){$('bErr').textContent='품목을 입력하세요.';$('bTitle').focus();return}
+  if(!B.req){$('bErr').textContent='요청자를 고르세요.';return}
+  if(link&&!/^https?:\/\//.test(link)){$('bErr').textContent='링크는 https:// 로 시작해야 합니다.';return}
+  var p={title:title,requester:B.req,vendor:$('bVendor').value.trim(),qty:digits($('bQty').value),price:digits($('bPrice').value),need:$('bNeed').value||'',link:link,memo:$('bMemo').value.trim()};
+  var btn=$('bSave');btn.disabled=true;btn.textContent='저장 중…';$('bErr').textContent='';
+  (B.edit?api.call('updatePurchase',[B.edit,p]):api.call('addPurchase',[p]))
+    .then(function(){toast(B.edit?'구매 요청을 수정했습니다':'구매 요청을 올렸습니다');bResetForm();return bLoad()})
+    .catch(function(e){$('bErr').textContent='저장하지 못했습니다: '+(e&&e.message||e)})
+    .then(function(){btn.disabled=false;btn.textContent=B.edit?'수정 저장':'구매 요청'});
+});
+$('bList').addEventListener('change',function(ev){var s=ev.target.closest('[data-bst]');if(!s)return;
+  var id=s.dataset.bst,b=B.items.filter(function(x){return x.id===id})[0],prev=b&&b.status;if(!b)return;s.disabled=true;
+  api.call('updatePurchase',[id,{status:s.value}]).then(function(){b.status=s.value;bRenderList();toast('상태: '+s.value)})
+    .catch(function(e){s.value=prev;s.disabled=false;toast('실패: '+(e&&e.message||e))});
+});
+$('bList').addEventListener('click',function(ev){
+  var b;
+  if((b=ev.target.closest('[data-bdel]'))){var id=b.dataset.bdel;
+    if(B.delArm!==id){B.delArm=id;bRenderList();setTimeout(function(){if(B.delArm===id){B.delArm=null;bRenderList()}},4000);return}
+    B.delArm=null;
+    api.call('deletePurchase',[id]).then(function(){B.items=B.items.filter(function(x){return x.id!==id});bRenderList();toast('삭제했습니다 (노션 휴지통에서 30일 내 복구 가능)')})
+      .catch(function(e){toast('실패: '+(e&&e.message||e))});return}
+  if((b=ev.target.closest('[data-bedit]'))){var it=B.items.filter(function(x){return x.id===b.dataset.bedit})[0];if(!it)return;
+    B.edit=it.id;B.req=it.requester||'';$('bTitle').value=it.title;$('bVendor').value=it.vendor||'';$('bQty').value=it.qty!=null?it.qty:'';
+    $('bPrice').value=it.price!=null?won(it.price):'';$('bNeed').value=it.need||'';$('bLink').value=it.link||'';$('bMemo').value=it.memo||'';$('bErr').textContent='';
+    $('bFormTitle').textContent='구매 요청 수정';$('bSave').textContent='수정 저장';$('bCancelEdit').hidden=false;bRenderReqs();$('bTitle').focus();
+    if(window.innerWidth<900)$('bForm').scrollIntoView({behavior:'smooth'})}
+});
+
 /* 시작 */
 function start(){
   if(MISSION){mStart();return}
+  if(PURCHASE){bStart();return}
   api.meta().then(function(m){S.meta=m;if(ADDONLY){openAdd();return}load()}).catch(function(e){if(String(e&&e.message).indexOf('암호')>=0)return;$('cal').innerHTML='<div class="state">일정을 불러오지 못했습니다.<br>'+esc(e&&e.message||e)+'</div>'});
 }
 function askKey(msg){$('keyErr').textContent=msg||'';$('keyInp').value='';$('keyBk').classList.add('open');setTimeout(function(){$('keyInp').focus()},30)}
