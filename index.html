@@ -143,6 +143,41 @@ body.addonly .addhead{display:flex!important}
 .addhead{display:none;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .addhead h2{margin:0}
 .addhead a{font-size:13.5px;color:var(--accent);text-decoration:none;font-weight:600}
+
+/* 미션·업무 */
+body.mission .wrap,body.mission #addBk{display:none!important}
+.mpanel{padding:12px 14px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.mpanel{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.mcard{background:var(--card);border:1px solid var(--hour);border-radius:14px;padding:18px 20px 14px}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.mhead h2{margin:0;font-size:19px;letter-spacing:-.01em}
+.cnt{color:var(--mute);font-weight:600;font-size:15px}
+.linkbtn{border:0;background:none;color:var(--accent);font-weight:700;font-size:14px;padding:6px 4px}
+.qbtn{border:1px solid var(--hour);background:var(--card);border-radius:999px;padding:5px 12px;min-height:34px;font-size:13.5px;font-weight:600}
+.qbtn:hover{background:var(--hover)}
+#mFilter .chip[aria-pressed=false]{opacity:1;filter:none;background:var(--card);border-color:var(--hour);color:var(--mute)}
+#mFilter .chip[aria-pressed=true]{background:color-mix(in srgb,var(--pc) 16%,var(--card));border-color:var(--pc)}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mitem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:color-mix(in srgb,var(--c,#888) 5%,var(--card));box-shadow:inset 4px 0 0 var(--c,#888)}
+.mitem.done{opacity:.55}
+.mitem.done .mt{text-decoration:line-through}
+.mcheck{width:26px;height:26px;border-radius:8px;border:2px solid var(--hour);background:var(--card);display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px}
+.mitem.done .mcheck{background:#1f9d55;border-color:#1f9d55}
+.mbody{min-width:0}
+.mt{font-weight:800;font-size:16px;line-height:1.35;word-break:keep-all;cursor:pointer}
+.mt:hover{text-decoration:underline}
+.mmeta{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center;margin-top:5px}
+.due{font-size:13px;font-weight:800;border-radius:7px;padding:3px 8px;background:var(--soft);color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.due.soon{background:#fff1d6;color:#9a5b00}
+.due.today{background:#ffe1e1;color:#c41d1d}
+.due.over{background:#c41d1d;color:#fff}
+.kind{font-size:12.5px;color:var(--mute);font-weight:600}
+.mact{display:flex;gap:6px;align-items:center}
+.stbtn{border:1px solid var(--hour);background:var(--card);border-radius:8px;min-height:34px;padding:0 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.stbtn.prog{background:#e7f0fc;border-color:#9fbff0;color:#1f4f9a}
+.delbtn{border:1px solid var(--hour);background:var(--card);border-radius:8px;min-height:34px;min-width:34px;font-size:14px;color:#c41d1d}
+.delbtn.confirm{background:#c41d1d;color:#fff;border-color:#c41d1d;padding:0 10px;font-weight:700}
+@media (max-width:600px){.mitem{grid-template-columns:auto minmax(0,1fr)}.mact{grid-column:2}}
 @media (max-width:600px){
   .label{font-size:16px}
   .add{width:100%;justify-content:center}
@@ -229,6 +264,26 @@ body.addonly .addhead{display:flex!important}
 <div class="backdrop" id="detBk" role="dialog" aria-modal="true">
   <div class="modal detail" id="det"></div>
 </div>
+<!-- 미션·업무 (?mode=mission) -->
+<section id="mPanel" class="mpanel" hidden>
+  <form class="mcard" id="mForm" autocomplete="off">
+    <div class="mhead"><h2 id="mFormTitle">업무 추가</h2><button type="button" class="linkbtn" id="mCancelEdit" hidden>수정 취소</button></div>
+    <div class="f"><label for="mTitle">업무명</label><input class="inp" id="mTitle" maxlength="200" placeholder="예: XRD 데이터 정리, 시약 재고 확인"></div>
+    <div class="f"><span class="lab">담당자 (여러 명 가능)</span><div class="opts" id="mOwners"></div></div>
+    <div class="f"><label for="mDue">마감일</label>
+      <div class="row"><input type="date" class="inp" id="mDue" style="max-width:200px"><div class="opts" id="mDueQuick"></div></div></div>
+    <div class="f" id="mKindF"><span class="lab">구분 (선택)</span><div class="opts" id="mKinds"></div></div>
+    <div class="f"><label for="mMemo">메모 (선택)</label><textarea class="inp" id="mMemo" maxlength="1900" placeholder="참고 링크, 세부 내용"></textarea></div>
+    <div class="err" id="mErr"></div>
+    <div class="actions"><button type="button" class="btn" id="mReset">초기화</button><button type="submit" class="btn primary" id="mSave">업무 추가</button></div>
+  </form>
+  <div class="mcard mlistcard">
+    <div class="mhead"><h2>진행 중인 업무 <span class="cnt" id="mCount"></span></h2><button type="button" class="linkbtn" id="mReload">새로고침</button></div>
+    <div class="filters" id="mFilter"></div>
+    <div id="mList" class="mlist"><div class="state">불러오는 중…</div></div>
+  </div>
+</section>
+
 <!-- 암호 -->
 <div class="backdrop" id="keyBk" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
   <div class="modal" style="width:min(380px,100%);margin-top:10vh">
@@ -272,11 +327,17 @@ var api=(function(){
         return res.data;
       });
   }
-  return {check:function(){return call('checkKey',[])},meta:function(){return call('getMeta',[])},events:function(a,b){return call('getEvents',[a,b])},add:function(p){return call('addEvents',[p])},
+  return {call:call,check:function(){return call('checkKey',[])},meta:function(){return call('getMeta',[])},events:function(a,b){return call('getEvents',[a,b])},add:function(p){return call('addEvents',[p])},
     update:function(id,p,s){return call('updateEvent',[id,p,s])},del:function(id,s){return call('deleteEvents',[id,s])}};
 })();
+var MS=[];
 var MOCK=(function(){
   var store=[];
+  (function(){var t=new Date();function d(n){var x=new Date(t);x.setDate(t.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}
+    MS=[{id:'m1',url:'#',title:'XRD 데이터 정리',owners:['하정현'],status:'진행 중',due:d(0),kind:'미팅 미션',memo:''},
+        {id:'m2',url:'#',title:'시약 재고 확인 및 구매 요청',owners:['이현준'],status:'할 일',due:d(2),kind:'연구실 공통',memo:''},
+        {id:'m3',url:'#',title:'KCS 포스터 초안',owners:['이현준','권도형'],status:'할 일',due:d(9),kind:'개인 업무',memo:''},
+        {id:'m4',url:'#',title:'실험실 대청소',owners:['전체'],status:'할 일',due:d(-1),kind:'연구실 공통',memo:''}]})();
   function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
   var t=new Date(), m=new Date(t); m.setDate(t.getDate()-((t.getDay()+6)%7));
   function at(off,h,mi,h2,mi2,title,cat,mem){var d=new Date(m);d.setDate(m.getDate()+off);var s=iso(d);
@@ -289,6 +350,11 @@ var MOCK=(function(){
   at(4,9,0,11,0,'스퍼터 예약','장비 예약',['권도형']);
   return {
     checkKey:function(){return true},
+    getMissionMeta:function(){return{owners:[{name:'전체',color:'gray'},{name:'권도형',color:'blue'},{name:'하정현',color:'purple'},{name:'이현준',color:'green'}],kinds:[{name:'미팅 미션',color:'blue'},{name:'개인 업무',color:'gray'},{name:'연구실 공통',color:'orange'}],statuses:['할 일','진행 중','완료']}},
+    getMissions:function(){return MS},
+    addMission:function(p){MS.push({id:String(Math.random()),url:'#',title:p.title,owners:p.owners||[],status:'할 일',due:p.due||'',kind:p.kind||'',memo:p.memo||''});return 1},
+    updateMission:function(id,p){var m=MS.filter(function(x){return x.id===id})[0];if(m){for(var k in p)m[k]=p[k]}return true},
+    deleteMission:function(id){MS=MS.filter(function(x){return x.id!==id});return true},
     getMeta:function(){return{members:[{name:'권도형',color:'blue'},{name:'하정현',color:'purple'},{name:'이현준',color:'green'}],
       cats:[['강의','gray'],['시험','red'],['과제·보고서','orange'],['연구·실험','green'],['미팅','blue'],['세미나·교육','yellow'],['업체 방문','brown'],['학회·출장','purple'],['장비 예약','pink'],['기타','default']].map(function(x){return{name:x[0],color:x[1]}}),dbUrl:'#'}},
     getEvents:function(a,b){return store.filter(function(e){var k=e.start.slice(0,10);return k>=a&&k<b})},
@@ -634,9 +700,121 @@ function saveEdit(){
     .then(function(){btn.disabled=false;setEditUI()});
 }
 
-window.addEventListener('resize',function(){clearTimeout(window._rz);window._rz=setTimeout(function(){if(!ADDONLY&&S.meta.cats.length)renderCal()},150)});
+window.addEventListener('resize',function(){clearTimeout(window._rz);window._rz=setTimeout(function(){if(!ADDONLY&&!MISSION&&S.meta.cats.length)renderCal()},150)});
+/* ── 미션·업무 패널 ── */
+var MISSION=/[?&]mode=mission/.test(location.search);
+var M={meta:{owners:[],kinds:[]},items:[],sel:{},kind:'',edit:null,filter:'',delArm:null};
+if(MISSION){document.body.classList.add('mission');$('mPanel').hidden=false}
+function mColor(n){var o=M.meta.owners.filter(function(x){return x.name===n})[0];return VIVID[(o&&o.color)||'default']||VIVID['default']}
+function mPills(arr){if(!arr.length)return '<span class="pill none">담당자 없음</span>';return arr.map(function(n){return '<span class="pill" style="--pc:'+mColor(n)+'">'+esc(n)+'</span>'}).join('')}
+function mRenderOwners(){
+  var names=M.meta.owners.map(function(o){return o.name});
+  if(names.indexOf('전체')<0)names.unshift('전체');
+  Object.keys(M.sel).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+  $('mOwners').innerHTML=names.map(function(n){var c=n==='전체'?'#4b5563':mColor(n);
+    return '<button type="button" class="opt" data-own="'+esc(n)+'" aria-pressed="'+(!!M.sel[n])+'" style="--bgc:color-mix(in srgb,'+c+' 14%,#fff);--fg:'+c+'">'+esc(n)+'</button>'}).join('')+
+    '<span class="newname"><input id="mNewName" placeholder="+ 이름 추가" maxlength="20" aria-label="새 담당자 이름"></span>';
+}
+function mRenderKinds(){
+  $('mKindF').hidden=!M.meta.kinds.length;
+  $('mKinds').innerHTML=M.meta.kinds.map(function(k){var c=VIVID[k.color]||VIVID['default'];
+    return '<button type="button" class="opt" data-kind="'+esc(k.name)+'" aria-pressed="'+(M.kind===k.name)+'" style="--bgc:color-mix(in srgb,'+c+' 14%,#fff);--fg:'+c+'">'+esc(k.name)+'</button>'}).join('');
+}
+function addDaysKey(n){return key(addDays(new Date(),n))}
+function nextDow(dow,extraWeek){var t=new Date(),d=(dow-t.getDay()+7)%7;if(d===0)d=7;if(extraWeek)d+=7;return key(addDays(t,d))}
+function mRenderQuick(){
+  var q=[['오늘',addDaysKey(0)],['내일',addDaysKey(1)],['이번 주 금',nextDow(5,false)],['다음 주 금',nextDow(5,true)],['없음','']];
+  if(new Date().getDay()===5)q[2]=['다음 주 금',nextDow(5,false)],q.splice(3,1);
+  $('mDueQuick').innerHTML=q.map(function(x){return '<button type="button" class="qbtn" data-due="'+x[1]+'">'+x[0]+'</button>'}).join('');
+}
+function dueBadge(due){
+  if(!due)return '<span class="due">마감 없음</span>';
+  var t=new Date(),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate()),d=fromKey(due),diff=Math.round((d-t0)/864e5);
+  var cls=diff<0?'over':diff===0?'today':diff<=3?'soon':'', txt=diff<0?(-diff)+'일 지남':diff===0?'오늘 마감':'D-'+diff;
+  return '<span class="due '+cls+'">'+txt+' · '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')</span>';
+}
+function mRenderFilter(){
+  var names=['전체 보기'].concat(M.meta.owners.map(function(o){return o.name}).filter(function(n){return n!=='전체'}));
+  $('mFilter').innerHTML=names.map(function(n,i){var v=i?n:'',c=i?mColor(n):'#4b5563';
+    return '<button type="button" class="chip" data-mf="'+esc(v)+'" aria-pressed="'+(M.filter===v)+'" style="--pc:'+c+'"><i class="dot"></i>'+esc(n)+'</button>'}).join('');
+}
+function mRenderList(){
+  var list=M.items.filter(function(m){return !M.filter||m.owners.indexOf(M.filter)>=0||m.owners.indexOf('전체')>=0});
+  list.sort(function(a,b){var ad=a.status==='완료',bd=b.status==='완료';if(ad!==bd)return ad?1:-1;return (a.due||'9999').localeCompare(b.due||'9999')});
+  var open=list.filter(function(m){return m.status!=='완료'}).length;
+  $('mCount').textContent=open+'건';
+  if(!list.length){$('mList').innerHTML='<div class="state">진행 중인 업무가 없습니다.</div>';return}
+  $('mList').innerHTML=list.map(function(m){
+    var done=m.status==='완료', c=m.owners.length?(m.owners[0]==='전체'?'#4b5563':mColor(m.owners[0])):'#9ca3af';
+    return '<div class="mitem'+(done?' done':'')+'" style="--c:'+c+'">'+
+      '<button class="mcheck" data-mdone="'+esc(m.id)+'" aria-label="'+(done?'완료 취소':'완료로 표시')+'" title="'+(done?'완료 취소':'완료')+'">'+(done?'✓':'')+'</button>'+
+      '<div class="mbody"><div class="mt" data-medit="'+esc(m.id)+'" title="눌러서 수정">'+esc(m.title)+'</div>'+
+      '<div class="mmeta">'+mPills(m.owners)+dueBadge(m.due)+(m.kind?'<span class="kind">'+esc(m.kind)+'</span>':'')+'</div></div>'+
+      '<div class="mact">'+(done?'':'<button class="stbtn'+(m.status==='진행 중'?' prog':'')+'" data-mst="'+esc(m.id)+'" title="눌러서 할 일 ↔ 진행 중 전환">'+(m.status==='진행 중'?'진행 중':'할 일')+'</button>')+
+      '<button class="delbtn'+(M.delArm===m.id?' confirm':'')+'" data-mdel="'+esc(m.id)+'" aria-label="삭제">'+(M.delArm===m.id?'삭제 확인':'🗑')+'</button></div></div>';
+  }).join('');
+}
+function mResetForm(){
+  M.edit=null;M.sel={};M.kind='';$('mTitle').value='';$('mDue').value='';$('mMemo').value='';$('mErr').textContent='';
+  $('mFormTitle').textContent='업무 추가';$('mSave').textContent='업무 추가';$('mCancelEdit').hidden=true;
+  mRenderOwners();mRenderKinds();
+}
+function mLoad(){
+  return api.call('getMissions',[]).then(function(items){M.items=items||[];mRenderList()})
+    .catch(function(e){$('mList').innerHTML='<div class="state">불러오지 못했습니다.<br>'+esc(e&&e.message||e)+'</div>'});
+}
+function mStart(){
+  api.call('getMissionMeta',[]).then(function(meta){M.meta=meta;mRenderQuick();mResetForm();mRenderFilter();return mLoad()})
+    .catch(function(e){if(String(e&&e.message).indexOf('암호')>=0)return;$('mList').innerHTML='<div class="state">노션에 연결하지 못했습니다.<br>'+esc(e&&e.message||e)+'</div>'});
+}
+function mBusy(id,on){var el=document.querySelector('[data-mdone="'+id+'"]');if(el)el.closest('.mitem').style.opacity=on?'.5':''}
+$('mOwners').addEventListener('click',function(ev){var b=ev.target.closest('[data-own]');if(!b)return;var n=b.dataset.own;
+  if(n==='전체'){var on=!M.sel['전체'];M.sel={};if(on)M.sel['전체']=true}else{M.sel[n]=!M.sel[n];delete M.sel['전체']}
+  mRenderOwners()});
+$('mOwners').addEventListener('keydown',function(ev){if(ev.target.id!=='mNewName'||ev.key!=='Enter')return;ev.preventDefault();
+  var n=ev.target.value.trim().replace(/,/g,'');if(!n)return;delete M.sel['전체'];M.sel[n]=true;mRenderOwners();$('mNewName').focus()});
+$('mKinds').addEventListener('click',function(ev){var b=ev.target.closest('[data-kind]');if(!b)return;M.kind=M.kind===b.dataset.kind?'':b.dataset.kind;mRenderKinds()});
+$('mDueQuick').addEventListener('click',function(ev){var b=ev.target.closest('[data-due]');if(!b)return;$('mDue').value=b.dataset.due});
+$('mReset').addEventListener('click',mResetForm);
+$('mCancelEdit').addEventListener('click',mResetForm);
+$('mReload').addEventListener('click',function(){mLoad()});
+$('mFilter').addEventListener('click',function(ev){var b=ev.target.closest('[data-mf]');if(!b)return;M.filter=b.dataset.mf;mRenderFilter();mRenderList()});
+$('mForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var title=$('mTitle').value.trim(), owners=Object.keys(M.sel).filter(function(n){return M.sel[n]});
+  if(!title){$('mErr').textContent='업무명을 입력하세요.';$('mTitle').focus();return}
+  if(!owners.length){$('mErr').textContent='담당자를 한 명 이상 고르세요. (모두 해당이면 "전체")';return}
+  var p={title:title,owners:owners,due:$('mDue').value||'',kind:M.kind,memo:$('mMemo').value.trim()};
+  var btn=$('mSave');btn.disabled=true;btn.textContent='저장 중…';$('mErr').textContent='';
+  (M.edit?api.call('updateMission',[M.edit,p]):api.call('addMission',[p]))
+    .then(function(){toast(M.edit?'업무를 수정했습니다':'업무를 추가했습니다');mResetForm();return mLoad()})
+    .catch(function(e){$('mErr').textContent='저장하지 못했습니다: '+(e&&e.message||e)})
+    .then(function(){btn.disabled=false;btn.textContent=M.edit?'수정 저장':'업무 추가'});
+});
+$('mList').addEventListener('click',function(ev){
+  var b;
+  if((b=ev.target.closest('[data-mdone]'))){var id=b.dataset.mdone,m=M.items.filter(function(x){return x.id===id})[0];if(!m)return;
+    var ns=m.status==='완료'?'할 일':'완료';mBusy(id,true);
+    api.call('updateMission',[id,{status:ns}]).then(function(){m.status=ns;mRenderList();toast(ns==='완료'?'완료 처리했습니다':'완료를 취소했습니다')})
+      .catch(function(e){mBusy(id,false);toast('실패: '+(e&&e.message||e))});return}
+  if((b=ev.target.closest('[data-mst]'))){var id2=b.dataset.mst,m2=M.items.filter(function(x){return x.id===id2})[0];if(!m2)return;
+    var ns2=m2.status==='진행 중'?'할 일':'진행 중';b.disabled=true;
+    api.call('updateMission',[id2,{status:ns2}]).then(function(){m2.status=ns2;mRenderList()}).catch(function(e){b.disabled=false;toast('실패: '+(e&&e.message||e))});return}
+  if((b=ev.target.closest('[data-mdel]'))){var id3=b.dataset.mdel;
+    if(M.delArm!==id3){M.delArm=id3;mRenderList();setTimeout(function(){if(M.delArm===id3){M.delArm=null;mRenderList()}},4000);return}
+    M.delArm=null;mBusy(id3,true);
+    api.call('deleteMission',[id3]).then(function(){M.items=M.items.filter(function(x){return x.id!==id3});mRenderList();toast('삭제했습니다 (노션 휴지통에서 30일 내 복구 가능)')})
+      .catch(function(e){mBusy(id3,false);toast('실패: '+(e&&e.message||e))});return}
+  if((b=ev.target.closest('[data-medit]'))){var m4=M.items.filter(function(x){return x.id===b.dataset.medit})[0];if(!m4)return;
+    M.edit=m4.id;M.sel={};m4.owners.forEach(function(n){M.sel[n]=true});M.kind=m4.kind||'';
+    $('mTitle').value=m4.title;$('mDue').value=m4.due||'';$('mMemo').value=m4.memo||'';$('mErr').textContent='';
+    $('mFormTitle').textContent='업무 수정';$('mSave').textContent='수정 저장';$('mCancelEdit').hidden=false;
+    mRenderOwners();mRenderKinds();$('mTitle').focus();if(window.innerWidth<900)$('mForm').scrollIntoView({behavior:'smooth'})}
+});
+
 /* 시작 */
 function start(){
+  if(MISSION){mStart();return}
   api.meta().then(function(m){S.meta=m;if(ADDONLY){openAdd();return}load()}).catch(function(e){if(String(e&&e.message).indexOf('암호')>=0)return;$('cal').innerHTML='<div class="state">일정을 불러오지 못했습니다.<br>'+esc(e&&e.message||e)+'</div>'});
 }
 function askKey(msg){$('keyErr').textContent=msg||'';$('keyInp').value='';$('keyBk').classList.add('open');setTimeout(function(){$('keyInp').focus()},30)}
